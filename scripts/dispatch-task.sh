@@ -7,7 +7,7 @@
 
 set -euo pipefail
 
-TEAM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEAM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKER_ID="${1:-}"
 TASK_DESC="${2:-}"
 TASK_ID="${3:-task-$(date '+%Y%m%d%H%M%S')}"
@@ -16,8 +16,14 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-[[ -z "$WORKER_ID" ]] && { echo "用法: bash dispatch-task.sh <worker-1|worker-2|worker-3|all> <任务描述> [任务ID]"; exit 1; }
+[[ -z "$WORKER_ID" ]] && { echo "用法: bash dispatch-task.sh <worker-1|worker-2|all> <任务描述> [任务ID]"; exit 1; }
 [[ -z "$TASK_DESC" ]] && { echo "错误: 任务描述不能为空"; exit 1; }
+
+# 校验 worker-id
+if [[ "$WORKER_ID" != "all" && "$WORKER_ID" != "worker-1" && "$WORKER_ID" != "worker-2" ]]; then
+  echo "错误: worker-id 必须是 worker-1 / worker-2 / all"
+  exit 1
+fi
 
 dispatch_to() {
   local wid="$1"
@@ -51,7 +57,7 @@ TASK_EOF
 }
 
 if [[ "$WORKER_ID" == "all" ]]; then
-  for w in worker-1 worker-2 worker-3; do
+  for w in worker-1 worker-2; do
     dispatch_to "$w"
   done
 else
