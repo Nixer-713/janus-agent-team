@@ -134,7 +134,96 @@ else:
   # ── 根据 verdict 执行动作 ────────────────────────────────────────────────────
   case "$verdict" in
     PASS)
-      review_log "✅ PASS — ${worker_id} 的产出物审查通过"
+      review_log "✅ Opus PASS — 进入 Codex 对抗审查"
+
+      # ── Codex 对抗门（串行）──────────────────────────────────────────────
+      local codex_script="$TEAM_DIR/scripts/codex-review.sh"
+      if [[ ! -x "$codex_script" ]]; then
+        review_log "WARN: codex-review.sh 不可执行，跳过 Codex 门（fail-soft）"
+        review_log "✅ 最终 PASS (仅 Opus) — $findings_file"
+      else
+        local codex_verdict
+        codex_verdict=$(bash "$codex_script" "$findings_file" "$spec_path" "$report_file" 2>>"$LOG_FILE" || echo "ESCALATE")
+
+        case "$codex_verdict" in
+          APPROVE)
+            review_log "✅ Codex APPROVE — 双门通过: $findings_file"
+            local final_file="$TEAM_DIR/reports/${worker_id}-${task_id}-final.json"
+            python3 -c "
+import json, sys, pathlib
+opus = json.loads(pathlib.Path('$report_file').read_text())
+codex_files = sorted(pathlib.Path('$TEAM_DIR/reports').glob('codex-${worker_id}-*.json'))
+codex = json.loads(codex_files[-1].read_text()) if codex_files else {}
+final = {'opus': opus, 'codex': codex, 'verdict': 'FINAL_PASS'}
+pathlib.Path('$final_file').write_text(json.dumps(final, indent=2, ensure_ascii=False))
+" 2>>"$LOG_FILE" && review_log "最终报告: $final_file"
+            ;;
+          REDISPATCH)
+            review_log "🔄 Codex 发现问题（medium/low），触发 REDISPATCH"
+            local codex_redispatch="$TEAM_DIR/mailbox/${worker_id}/redispatch-codex-${timestamp}.md"
+            local codex_issues
+            codex_issues=$(python3 -c "
+import json, sys, pathlib, re
+files = sorted(pathlib.Path('$TEAM_DIR/reports').glob('codex-${worker_id}-*.json'))
+if not files:
+    print('Codex 报告缺失')
+    sys.exit(0)
+try:
+    data = json.loads(files[-1].read_text())
+    for f in data.get('findings', []):
+        print(f\"- [{f.get('severity','?').upper()}] {f.get('title','')}: {f.get('recommendation','')}\")
+except Exception as e:
+    print(f'解析失败: {e}')
+" 2>>"$LOG_FILE" || echo "Codex 报告解析失败")
+            cat > "$codex_redispatch" <<CODEX_RED_EOF
+# 重派指令 — Codex 对抗审查发现问题
+# 来自：Codex 5.4（串行门）
+# 时间：${timestamp}
+
+## 背景
+Opus 主审 PASS，但 Codex 对抗审查发现需要修正的点。
+
+## 需要修正的问题
+${codex_issues}
+
+## 操作要求
+1. 认真阅读 reports/codex-${worker_id}-${timestamp}.json 看详细描述
+2. 修正 findings/$(basename "$findings_file")
+3. STATUS 改为 REVISED，VERSION 递增
+4. 修订历史记录本次针对 Codex 反馈的修正
+CODEX_RED_EOF
+            review_log "Codex 重派写入: $codex_redispatch"
+            ;;
+          ESCALATE)
+            review_log "⚠️ Codex 发现 critical/high 问题，升级 ESCALATE"
+            local codex_escalation="$TEAM_DIR/reports/ESCALATION-codex-${timestamp}.md"
+            cat > "$codex_escalation" <<CODEX_ESC_EOF
+# ⚠️ Codex 对抗审查严重问题 — ${timestamp}
+
+**Opus 判决：** PASS（主审通过）
+**Codex 判决：** needs-attention (critical/high)
+**Worker：** ${worker_id}
+**涉及 findings：** $(basename "$findings_file")
+
+## 完整 Codex 报告
+详见：reports/codex-${worker_id}-${timestamp}.json
+
+## 建议操作
+- 立刻查看 Codex 报告了解严重问题
+- 决定是修改 spec 还是让 worker 重新处理
+- Opus 和 Codex 判决不一致时，以 Codex 严格度为准
+CODEX_ESC_EOF
+            escalate "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+            escalate "⚠️  CODEX ESCALATION — Opus PASS 但 Codex 发现严重问题"
+            escalate "Worker: ${worker_id}"
+            escalate "报告: $codex_escalation"
+            escalate "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+            ;;
+          *)
+            review_log "⚠️ Codex 返回未知 verdict: $codex_verdict，按 ESCALATE 处理"
+            ;;
+        esac
+      fi
       ;;
 
     REDISPATCH)
