@@ -61,9 +61,27 @@ INIT_EOF
 export TEAM_DIR SPEC_FILE
 export AGENT_ROLE=manager
 
+# 准备 Manager 的初始指令，写入一个人类可读文件，由用户在 Manager session 内贴入或复制执行
+INITIAL_INPUT_FILE="$TEAM_DIR/logs/.manager-initial-input"
+cat > "$INITIAL_INPUT_FILE" <<INIT_EOF
+$INITIAL_INPUT
+INIT_EOF
+
+echo ""
+echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo -e "${CYAN}  Manager 启动指令已准备好，见：${NC}"
+echo -e "${CYAN}  $INITIAL_INPUT_FILE${NC}"
+echo ""
+echo -e "${CYAN}  即将进入 Opus Manager 交互式会话。${NC}"
+echo -e "${CYAN}  建议做法：${NC}"
+echo -e "${CYAN}    1. 启动后，把上述文件内容作为第一条消息发给 Manager${NC}"
+echo -e "${CYAN}    2. 或运行：cat '$INITIAL_INPUT_FILE' 然后手动贴入${NC}"
+echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo ""
+
+# 启动 Claude 交互式会话（保留 TTY stdin 给用户）
 cd "$TEAM_DIR"
 claude \
   --model claude-opus-4-7 \
   --system-prompt "$MANAGER_PROMPT" \
-  --append-system-prompt "运行时上下文：当前 spec 文件为 specs/$SPEC_FILE，团队根目录为 $TEAM_DIR。所有路径以此为基准。" \
-  <<<"$INITIAL_INPUT"
+  --append-system-prompt "运行时上下文：当前 spec 文件为 specs/$SPEC_FILE，团队根目录为 $TEAM_DIR。所有路径以此为基准。"
