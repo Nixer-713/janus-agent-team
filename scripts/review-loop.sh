@@ -143,7 +143,9 @@ else:
         review_log "✅ 最终 PASS (仅 Opus) — $findings_file"
       else
         local codex_verdict
-        codex_verdict=$(bash "$codex_script" "$findings_file" "$spec_path" "$report_file" 2>>"$LOG_FILE" || echo "ESCALATE")
+        local _codex_raw
+        _codex_raw=$(bash "$codex_script" "$findings_file" "$spec_path" "$report_file" 2>>"$LOG_FILE" || echo "ESCALATE")
+        codex_verdict=$(echo "$_codex_raw" | tr -d '[:space:]')
 
         case "$codex_verdict" in
           APPROVE)
@@ -161,6 +163,7 @@ pathlib.Path('$final_file').write_text(json.dumps(final, indent=2, ensure_ascii=
           REDISPATCH)
             review_log "🔄 Codex 发现问题（medium/low），触发 REDISPATCH"
             local codex_redispatch="$TEAM_DIR/mailbox/${worker_id}/redispatch-codex-${timestamp}.md"
+            mkdir -p "$(dirname "$codex_redispatch")"
             local codex_issues
             codex_issues=$(python3 -c "
 import json, sys, pathlib, re
@@ -220,7 +223,30 @@ CODEX_ESC_EOF
             escalate "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             ;;
           *)
-            review_log "⚠️ Codex 返回未知 verdict: $codex_verdict，按 ESCALATE 处理"
+            review_log "⚠️ Codex 返回未知 verdict: '$codex_verdict'，按 ESCALATE 处理"
+            local codex_unknown_file="$TEAM_DIR/reports/ESCALATION-codex-unknown-${timestamp}.md"
+            cat > "$codex_unknown_file" <<CODEX_UNK_EOF
+# ⚠️ Codex 返回未知 verdict — ${timestamp}
+
+**Opus 判决：** PASS
+**Codex 返回值：** "$codex_verdict"
+**Worker：** ${worker_id}
+**涉及 findings：** $(basename "$findings_file")
+
+## 背景
+Codex 对抗审查应返回 APPROVE / REDISPATCH / ESCALATE 之一，但实际返回了无法识别的字符串。
+这通常意味着 codex-review.sh 自身出现问题。
+
+## 建议操作
+- 查看 logs/codex-review.log 了解 codex 调用情况
+- 查看 logs/review-loop.log 了解上下文
+- 如 codex 正常但本 review-loop 解析出错，请上报
+CODEX_UNK_EOF
+            escalate "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+            escalate "⚠️  CODEX UNKNOWN VERDICT — '$codex_verdict'"
+            escalate "Worker: ${worker_id}"
+            escalate "报告: $codex_unknown_file"
+            escalate "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             ;;
         esac
       fi
