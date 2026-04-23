@@ -1,0 +1,41 @@
+{
+  "env": {
+    "CLAUDE_TEAM_NAME": "audit-drive-team",
+    "AGENT_TEAM_ROOT": "${workspaceFolder}"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(find:*)",
+      "Bash(mkdir:*)",
+      "Bash(date:*)",
+      "Bash(python3:*)",
+      "Read(*)",
+      "Write(findings/**)",
+      "Write(reports/**)",
+      "Write(mailbox/**)",
+      "Write(logs/**)",
+      "Edit(findings/**)"
+    ],
+    "deny": [
+      "Write(specs/**)",
+      "Bash(rm -rf:*)",
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "echo '[AGENT_TEAM] session started. Role=${AGENT_ROLE:-unknown} Worker=${WORKER_ID:-na}'" }
+        ]
+      }
+    ]
+  }
+}
