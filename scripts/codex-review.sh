@@ -20,7 +20,7 @@ TEAM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TIMESTAMP=$(date '+%Y%m%d-%H%M%S')
 
 # 提取 worker_id
-WORKER_ID=$(basename "$FINDINGS_FILE" | sed 's/-[^-]*\.md$//')
+WORKER_ID=$(basename "$FINDINGS_FILE" | sed -E 's/^(worker-[0-9]+)-.*/\1/')
 
 # 输出文件
 CODEX_REPORT="$TEAM_DIR/reports/codex-${WORKER_ID}-${TIMESTAMP}.json"

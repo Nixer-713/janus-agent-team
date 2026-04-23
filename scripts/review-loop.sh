@@ -37,7 +37,7 @@ touch "$REVIEWED_CACHE"
 run_review() {
   local findings_file="$1"
   local worker_id
-  worker_id=$(basename "$findings_file" | sed 's/-[^-]*\.md$//')
+  worker_id=$(basename "$findings_file" | sed -E 's/^(worker-[0-9]+)-.*/\1/')
   local timestamp
   timestamp=$(date '+%Y%m%d-%H%M%S')
   local report_file="$TEAM_DIR/reports/review-${worker_id}-${timestamp}.json"
@@ -78,7 +78,7 @@ run_review() {
   # ── 调用 reviewer agent（新建隔离 context）──────────────────────────────────
   review_log "调用 reviewer agent（隔离 context）..."
 
-  local review_prompt="你是审查 agent。严格按照 reviewer-agent-prompt.md 的规则工作。
+  local review_prompt="你是审查 agent。严格按照 prompts/reviewer-agent-prompt.md 的规则工作。
 
 ## 当前任务
 审查 ${worker_id} 的 findings 文件。
@@ -108,7 +108,7 @@ fi)
 "
 
   local review_output
-  review_output=$(echo "$review_prompt" | claude --print --system-prompt "$TEAM_DIR/reviewer-agent-prompt.md" 2>>"$LOG_FILE" || echo '{"overall_verdict":"ESCALATE","escalation_reason":"reviewer agent 调用失败，请手动检查"}')
+  review_output=$(echo "$review_prompt" | claude --print --system-prompt "$TEAM_DIR/prompts/reviewer-agent-prompt.md" 2>>"$LOG_FILE" || echo '{"overall_verdict":"ESCALATE","escalation_reason":"reviewer agent 调用失败，请手动检查"}')
 
   # ── 解析 JSON verdict ────────────────────────────────────────────────────────
   local verdict
