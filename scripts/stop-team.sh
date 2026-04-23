@@ -3,7 +3,7 @@
 # stop-team.sh — 停止全部 agent 和审查循环
 # =============================================================================
 
-TEAM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEAM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 NC='\033[0m'

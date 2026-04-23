@@ -13,7 +13,7 @@ SPEC_FILE="${2:-current-spec.md}"
 TEAM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ─── 环境变量 ─────────────────────────────────────────────────────────────────
-export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
+# Spec non-goal: CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS not enabled (see docs/superpowers/specs/2026-04-23-agent-team-design.md)
 export CLAUDE_TEAM_NAME="audit-drive-team"
 
 # ─── 颜色输出 ─────────────────────────────────────────────────────────────────
@@ -65,7 +65,7 @@ rm -f "$TEAM_DIR"/logs/loop.pid 2>/dev/null || true
 
 # ─── 启动审查循环（后台）─────────────────────────────────────────────────────
 log "启动审查循环守护进程..."
-bash "$TEAM_DIR/review-loop.sh" "$TEAM_DIR" "$SPEC_FILE" &
+bash "$TEAM_DIR/scripts/review-loop.sh" "$TEAM_DIR" "$SPEC_FILE" &
 LOOP_PID=$!
 echo $LOOP_PID > "$TEAM_DIR/logs/loop.pid"
 log "审查循环 PID: $LOOP_PID"
@@ -74,20 +74,21 @@ log "审查循环 PID: $LOOP_PID"
 # omc team 格式: omc team [N:model ...] "task"
 # 我们起 3 个 worker + 1 个独立 reviewer session
 
-WORKER_PROMPT="$TEAM_DIR/worker-agent-prompt.md"
-REVIEWER_PROMPT="$TEAM_DIR/reviewer-agent-prompt.md"
+WORKER_PROMPT="$TEAM_DIR/prompts/worker-agent-prompt.md"
+REVIEWER_PROMPT="$TEAM_DIR/prompts/reviewer-agent-prompt.md"
+MANAGER_PROMPT="$TEAM_DIR/prompts/manager-agent-prompt.md"
 
 log "启动 Worker + Reviewer pane 布局..."
 echo ""
 echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${CYAN}  布局说明:"
-echo -e "  ┌─────────────┬─────────────┐"
-echo -e "  │  Worker-1   │  Worker-2   │"
-echo -e "  │ (执行 agent) │ (执行 agent) │"
-echo -e "  ├─────────────┼─────────────┤"
-echo -e "  │  Worker-3   │  REVIEWER   │"
-echo -e "  │ (执行 agent) │ (审查·只读) │"
-echo -e "  └─────────────┴─────────────┘${NC}"
+echo -e "  ┌──────────────┬──────────────┬──────────────┐"
+echo -e "  │ Opus Manager │ Worker-1     │ Worker-2     │"
+echo -e "  │ (拆解/派发)   │ (Sonnet 4.6) │ (Sonnet 4.6) │"
+echo -e "  ├──────────────┼──────────────┼──────────────┤"
+echo -e "  │ Opus Review  │ Codex Review │ Reports      │"
+echo -e "  │ log (tail)   │ log (tail)   │ (tail)       │"
+echo -e "  └──────────────┴──────────────┴──────────────┘${NC}"
 echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
@@ -106,6 +107,17 @@ claude --system-prompt '$WORKER_PROMPT'
 "
 
 # 启动 3 个 worker
+log "配置当前窗格为 Opus Manager 窗格（待 dispatch-manager.sh 触发）..."
+osascript -e "
+tell application \"iTerm2\"
+  tell current window
+    tell current session
+      write text \"export AGENT_ROLE=manager; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$TEAM_DIR'; clear; echo '=== Opus Manager 就绪 ==='; echo ''; echo '运行以下命令开始拆解任务：'; echo '  bash scripts/dispatch-manager.sh $SPEC_FILE'\"
+    end tell
+  end tell
+end tell
+" 2>/dev/null || true
+
 log "启动 Worker-1..."
 WORKER_NUM=1 osascript -e "
 tell application \"iTerm2\"
@@ -114,7 +126,7 @@ tell application \"iTerm2\"
       split vertically with default profile
     end tell
     tell last session of current tab
-      write text \"export WORKER_ID=worker-1; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$PROJECT_DIR'; echo '=== Worker-1 就绪 ==='; echo '检查 mailbox/worker-1/ 获取任务'; claude --system-prompt '$WORKER_PROMPT'\"
+      write text \"export WORKER_ID=worker-1; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$PROJECT_DIR'; echo '=== Worker-1 就绪 ==='; echo '检查 mailbox/worker-1/ 获取任务'; claude --model claude-sonnet-4-6 --system-prompt '$WORKER_PROMPT'\"
     end tell
   end tell
 end tell
@@ -128,27 +140,14 @@ tell application \"iTerm2\"
       split horizontally with default profile
     end tell
     tell last session of current tab
-      write text \"export WORKER_ID=worker-2; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$PROJECT_DIR'; echo '=== Worker-2 就绪 ==='; claude --system-prompt '$WORKER_PROMPT'\"
+      write text \"export WORKER_ID=worker-2; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$PROJECT_DIR'; echo '=== Worker-2 就绪 ==='; claude --model claude-sonnet-4-6 --system-prompt '$WORKER_PROMPT'\"
     end tell
   end tell
 end tell
 " 2>/dev/null || true
 
-log "启动 Worker-3..."
-osascript -e "
-tell application \"iTerm2\"
-  tell current window
-    tell current tab
-      split vertically with default profile
-    end tell
-    tell last session of current tab
-      write text \"export WORKER_ID=worker-3; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$PROJECT_DIR'; echo '=== Worker-3 就绪 ==='; claude --system-prompt '$WORKER_PROMPT'\"
-    end tell
-  end tell
-end tell
-" 2>/dev/null || true
 
-log "启动 Reviewer（隔离 context）..."
+log "启动 Opus Review Log 窗格（tail review-loop）..."
 osascript -e "
 tell application \"iTerm2\"
   tell current window
@@ -156,7 +155,35 @@ tell application \"iTerm2\"
       split horizontally with default profile
     end tell
     tell last session of current tab
-      write text \"export AGENT_ROLE=reviewer; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$TEAM_DIR'; echo '=== REVIEWER 就绪（上下文隔离）==='; echo '只读 specs/ 和 findings/，不写代码'; claude --system-prompt '$REVIEWER_PROMPT'\"
+      write text \"cd '$TEAM_DIR'; echo '=== Opus Review Log ==='; mkdir -p logs; touch logs/review-loop.log; tail -f logs/review-loop.log\"
+    end tell
+  end tell
+end tell
+" 2>/dev/null || true
+
+log "启动 Codex Review Log 窗格..."
+osascript -e "
+tell application \"iTerm2\"
+  tell current window
+    tell current tab
+      split vertically with default profile
+    end tell
+    tell last session of current tab
+      write text \"cd '$TEAM_DIR'; echo '=== Codex Review Log ==='; mkdir -p logs; touch logs/codex-review.log; tail -f logs/codex-review.log\"
+    end tell
+  end tell
+end tell
+" 2>/dev/null || true
+
+log "启动 Reports 窗格..."
+osascript -e "
+tell application \"iTerm2\"
+  tell current window
+    tell current tab
+      split vertically with default profile
+    end tell
+    tell last session of current tab
+      write text \"cd '$TEAM_DIR'; echo '=== Reports ==='; mkdir -p reports; ls -lt reports/ 2>/dev/null; echo '---'; echo 'watch reports/ (每5秒刷新):'; watch -n 5 'ls -lt reports/ 2>/dev/null | head -20'\"
     end tell
   end tell
 end tell
@@ -168,11 +195,14 @@ log "所有 agent 已启动！"
 echo ""
 echo -e "${YELLOW}下一步：${NC}"
 echo "  1. 把你的需求写入 $TEAM_DIR/specs/$SPEC_FILE"
-echo "  2. 用 dispatch 脚本分配任务："
-echo "     bash $TEAM_DIR/dispatch-task.sh worker-1 '分析需求 A'"
-echo "  3. 审查循环自动运行，findings 就绪后会触发 reviewer"
-echo "  4. 终止全部 agent："
-echo "     bash $TEAM_DIR/stop-team.sh"
+echo "  2. 在 Manager 窗格里运行："
+echo "     bash $TEAM_DIR/scripts/dispatch-manager.sh $SPEC_FILE"
+echo "  3. Opus 会打印任务草案 → 你回复 '确认' → 任务自动派发"
+echo "  4. Workers 执行 → Opus 审 → Codex 对抗审 → reports/ 产出最终报告"
+echo "  5. 终止全部 agent："
+echo "     bash $TEAM_DIR/scripts/stop-team.sh"
 echo ""
-echo -e "${CYAN}实时日志:${NC} tail -f $TEAM_DIR/logs/review-loop.log"
+echo -e "${CYAN}实时日志:${NC}"
+echo "  Opus Review:  tail -f logs/review-loop.log  (run from $TEAM_DIR)"
+echo "  Codex Review: tail -f logs/codex-review.log  (run from $TEAM_DIR)"
 echo ""

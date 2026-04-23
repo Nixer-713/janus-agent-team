@@ -1,13 +1,14 @@
 # 运行时产物
-logs/*.log
-logs/.reviewed-cache
-logs/.current-spec
-logs/loop.pid
-
-# Worker/Reviewer 输出（按需忽略，通常保留）
-# findings/*.md
-# reports/*.md
-# reports/*.json
+logs/*
+!logs/.gitkeep
+findings/*
+!findings/.gitkeep
+reports/*
+!reports/.gitkeep
+mailbox/**
+!mailbox/
+!mailbox/*/
+!mailbox/*/.gitkeep
 
 # Brainstorm 缓存
 .superpowers/brainstorm/

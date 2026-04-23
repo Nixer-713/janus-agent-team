@@ -60,6 +60,26 @@ echo -e "  /plugin install superpowers"
 echo -e "  （或按 Superpowers 官方 README 安装）"
 echo ""
 
+# ─── Claude Code 插件检查 ─────────────────────────────────────────────────────
+check_superpowers() {
+  if claude plugin list 2>/dev/null | grep -q "superpowers"; then
+    echo "[OK] superpowers plugin 已安装"
+  else
+    echo "[TODO] 请在 claude session 中运行: /plugin install superpowers"
+  fi
+}
+
+check_codex_plugin() {
+  if claude plugin list 2>/dev/null | grep -q "openai-codex"; then
+    echo "[OK] codex-plugin-cc 已安装"
+  else
+    echo "[TODO] 请在 claude session 中运行: /plugin marketplace add openai/codex-plugin-cc && /plugin install codex@openai-codex"
+  fi
+}
+
+check_superpowers
+check_codex_plugin
+
 # ─── Step 5: 更新 ~/.claude/settings.json ────────────────────────────────────
 SETTINGS_FILE="$HOME/.claude/settings.json"
 log "更新 $SETTINGS_FILE ..."
