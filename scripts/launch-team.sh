@@ -107,12 +107,12 @@ claude --system-prompt '$WORKER_PROMPT'
 "
 
 # 启动 3 个 worker
-log "配置当前窗格为 Opus Manager 窗格..."
+log "配置当前窗格为 Opus Manager 窗格（待 dispatch-manager.sh 触发）..."
 osascript -e "
 tell application \"iTerm2\"
   tell current window
     tell current session
-      write text \"export AGENT_ROLE=manager; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$TEAM_DIR'; clear; echo '=== Opus Manager 就绪 ==='; echo ''; echo '运行以下命令开始拆解任务：'; echo '  bash scripts/dispatch-manager.sh $SPEC_FILE'; claude --system-prompt '$MANAGER_PROMPT'\"
+      write text \"export AGENT_ROLE=manager; export TEAM_DIR='$TEAM_DIR'; export SPEC_FILE='$SPEC_FILE'; cd '$TEAM_DIR'; clear; echo '=== Opus Manager 就绪 ==='; echo ''; echo '运行以下命令开始拆解任务：'; echo '  bash scripts/dispatch-manager.sh $SPEC_FILE'\"
     end tell
   end tell
 end tell
