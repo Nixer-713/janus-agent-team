@@ -13,7 +13,7 @@ SPEC_FILE="${2:-current-spec.md}"
 TEAM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ─── 环境变量 ─────────────────────────────────────────────────────────────────
-export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
+# Spec non-goal: CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS not enabled (see docs/superpowers/specs/2026-04-23-agent-team-design.md)
 export CLAUDE_TEAM_NAME="audit-drive-team"
 
 # ─── 颜色输出 ─────────────────────────────────────────────────────────────────
