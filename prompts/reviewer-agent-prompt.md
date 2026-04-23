@@ -57,31 +57,28 @@
 
 ```json
 {
-  "review_id": "review-{worker_id}-{timestamp}",
-  "reviewed_findings": ["findings/{filename}"],
+  "review_id": "rev-{worker_id}-{task_id}-{YYYYMMDD}-{HHMMSS}",
+  "findings_reviewed": "findings/{filename}",
   "spec_used": "specs/{spec_file}",
-  "timestamp": "ISO8601",
+  "reviewed_at": "ISO8601",
 
-  "dimension_a_requirement_accuracy": {
-    "score": "PASS | PARTIAL | FAIL",
-    "core_intent_understood": true,
-    "acceptance_criteria": [
-      { "id": 1, "criterion": "...", "result": "PASS|FAIL|PARTIAL", "evidence": "..." }
-    ],
-    "issues": []
-  },
+  "dimensions": {
+    "requirement_accuracy": {
+      "score": "PASS | PARTIAL | FAIL",
+      "evidence": "核心意图理解情况 + 验收标准逐条对照摘要"
+    },
 
-  "dimension_b_completeness": {
-    "score": "PASS | PARTIAL | FAIL",
-    "missing_deliverables": [],
-    "missing_edge_cases": [],
-    "issues": []
-  },
+    "task_completeness": {
+      "score": "PASS | PARTIAL | FAIL",
+      "acceptance_criteria": [
+        { "criterion": "...", "status": "PASS|PARTIAL|FAIL|N/A", "note": "..." }
+      ]
+    },
 
-  "dimension_c_consistency": {
-    "score": "PASS | N/A | FAIL",
-    "conflicts": [],
-    "issues": []
+    "cross_agent_consistency": {
+      "score": "PASS | CONFLICT | N/A",
+      "conflict_detail": "如有冲突，此处说明；单 worker 时填 N/A"
+    }
   },
 
   "overall_verdict": "PASS | REDISPATCH | ESCALATE",
