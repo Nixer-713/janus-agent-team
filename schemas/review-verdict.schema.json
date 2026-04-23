@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review-verdict.schema.json",
+  "title": "Opus Reviewer Verdict",
+  "type": "object",
+  "required": ["review_id", "spec_used", "findings_reviewed", "dimensions", "overall_verdict"],
+  "properties": {
+    "review_id": { "type": "string", "pattern": "^rev-.+-.+-\\d{8}-\\d{6}$" },
+    "spec_used": { "type": "string" },
+    "findings_reviewed": { "type": "string" },
+    "reviewed_at": { "type": "string" },
+    "dimensions": {
+      "type": "object",
+      "required": ["requirement_accuracy", "task_completeness", "cross_agent_consistency"],
+      "properties": {
+        "requirement_accuracy": {
+          "type": "object",
+          "required": ["score", "evidence"],
+          "properties": {
+            "score": { "enum": ["PASS", "PARTIAL", "FAIL"] },
+            "evidence": { "type": "string" }
+          }
+        },
+        "task_completeness": {
+          "type": "object",
+          "required": ["score", "acceptance_criteria"],
+          "properties": {
+            "score": { "enum": ["PASS", "PARTIAL", "FAIL"] },
+            "acceptance_criteria": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["criterion", "status"],
+                "properties": {
+                  "criterion": { "type": "string" },
+                  "status": { "enum": ["PASS", "PARTIAL", "FAIL", "N/A"] },
+                  "note": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "cross_agent_consistency": {
+          "type": "object",
+          "required": ["score"],
+          "properties": {
+            "score": { "enum": ["PASS", "CONFLICT", "N/A"] },
+            "conflict_detail": { "type": "string" }
+          }
+        }
+      }
+    },
+    "overall_verdict": { "enum": ["PASS", "REDISPATCH", "ESCALATE"] },
+    "redispatch_instructions": { "type": "string" },
+    "escalation_reason": { "type": "string" }
+  }
+}
