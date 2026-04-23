@@ -1,7 +1,6 @@
 {
   "env": {
-    "CLAUDE_TEAM_NAME": "audit-drive-team",
-    "AGENT_TEAM_ROOT": "${workspaceFolder}"
+    "CLAUDE_TEAM_NAME": "audit-drive-team"
   },
   "permissions": {
     "allow": [

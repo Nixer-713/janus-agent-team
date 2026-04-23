@@ -216,7 +216,7 @@ worker 的 Claude Code 实例需要手动触发。在对应 pane 中输入：`�
 把 `POLL_INTERVAL` 从 8 改成更大的值（如 30），减少 reviewer 触发频率。只给真正需要审查的核心任务用这套流程。
 
 **Codex 对抗审没有触发？**
-确认 `scripts/review-loop.sh` 中 `CODEX_REVIEW_ENABLED=true`，以及 codex CLI 已安装（`which codex`）。
+检查 `scripts/codex-review.sh` 可执行权限 (`chmod +x scripts/codex-review.sh`)，以及 `$CODEX_PLUGIN_ROOT/scripts/codex-companion.mjs` 是否存在。
 
 ---
 
