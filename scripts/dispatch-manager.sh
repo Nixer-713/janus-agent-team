@@ -65,5 +65,5 @@ cd "$TEAM_DIR"
 claude \
   --model claude-opus-4-7 \
   --system-prompt "$MANAGER_PROMPT" \
-  --append-system-prompt "SPEC_FILE=$SPEC_FILE; TEAM_DIR=$TEAM_DIR" \
+  --append-system-prompt "运行时上下文：当前 spec 文件为 specs/$SPEC_FILE，团队根目录为 $TEAM_DIR。所有路径以此为基准。" \
   <<<"$INITIAL_INPUT"
