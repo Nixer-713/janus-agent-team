@@ -1,0 +1,58 @@
+{
+  "team_name": "audit-drive-team",
+  "version": "1.0.0",
+  "description": "异步审查驱动型 Agent Team：审查 agent 零污染独立上下文，自动重派失败任务",
+
+  "roles": {
+    "orchestrator": {
+      "description": "你（用户）或 lead Claude 实例。负责下发 spec，监控整体进度",
+      "writes_to": ["specs/", "mailbox/worker-*/"],
+      "reads_from": ["reports/", "mailbox/reviewer/"]
+    },
+    "reviewer": {
+      "description": "审查 agent，上下文完全隔离。只读产出物，输出结构化 JSON 报告，触发重派",
+      "model": "claude-opus-4-6",
+      "context_isolation": true,
+      "writes_to": ["reports/", "mailbox/worker-*/"],
+      "reads_from": ["specs/", "findings/"],
+      "forbidden_actions": ["write_code", "edit_files_outside_reports_mailbox"]
+    },
+    "worker": {
+      "description": "执行 agent，负责实际编码/分析/搜索。完成后写 findings 文件",
+      "model": "claude-sonnet-4-6",
+      "instances": ["worker-1", "worker-2", "worker-3"],
+      "writes_to": ["findings/"],
+      "reads_from": ["specs/", "mailbox/worker-*/"]
+    },
+    "codex-reviewer": {
+      "description": "可选：通过 codex-plugin-cc 触发 Codex 做对抗性审查",
+      "trigger": "/codex:adversarial-review",
+      "output_target": "reports/codex-{timestamp}.md"
+    }
+  },
+
+  "review_thresholds": {
+    "auto_redispatch": {
+      "description": "低风险问题，审查 agent 自动写回 worker mailbox 重派",
+      "conditions": ["needs_clarification_preparation_missing", "output_format_wrong", "minor_spec_deviation"]
+    },
+    "escalate_to_human": {
+      "description": "高风险问题，打断输出请用户决策",
+      "conditions": ["requirement_misunderstood_fundamentally", "cross_agent_conflict", "security_risk", "spec_ambiguous"]
+    }
+  },
+
+  "review_dimensions": [
+    "requirement_accuracy",
+    "task_completeness",
+    "cross_agent_consistency"
+  ],
+
+  "paths": {
+    "specs": "specs/",
+    "findings": "findings/",
+    "reports": "reports/",
+    "mailbox": "mailbox/",
+    "logs": "logs/"
+  }
+}
