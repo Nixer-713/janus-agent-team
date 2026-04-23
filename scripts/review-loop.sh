@@ -341,8 +341,10 @@ ESCALATION_EOF
       ;;
   esac
 
-  # 标记为已审查
-  echo "$findings_file" >> "$REVIEWED_CACHE"
+  # 标记为已审查（path+mtime — REVISED 后 mtime 变化会自动重审）
+  local _mtime
+  _mtime=$(stat -f "%m" "$findings_file" 2>/dev/null || stat -c "%Y" "$findings_file" 2>/dev/null || echo "0")
+  echo "${findings_file}|${_mtime}" >> "$REVIEWED_CACHE"
 }
 
 # ─── 主轮询循环 ──────────────────────────────────────────────────────────────
@@ -353,8 +355,10 @@ while true; do
   for findings_file in "$TEAM_DIR"/findings/*.md; do
     [[ -f "$findings_file" ]] || continue
 
-    # 跳过已审查
-    if grep -qxF "$findings_file" "$REVIEWED_CACHE" 2>/dev/null; then
+    # 跳过已审查（基于 path+mtime 支持 REVISED 重新审查）
+    _mtime=$(stat -f "%m" "$findings_file" 2>/dev/null || stat -c "%Y" "$findings_file" 2>/dev/null || echo "0")
+    _cache_key="${findings_file}|${_mtime}"
+    if grep -qxF "$_cache_key" "$REVIEWED_CACHE" 2>/dev/null; then
       continue
     fi
 
