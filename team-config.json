@@ -41,15 +41,17 @@
       "invoke_via": "scripts/codex-review.sh (via codex-companion.mjs)",
       "system_prompt": "prompts/codex-reviewer-prompt.md",
       "output_schema": "schemas/codex-verdict.schema.json",
-      "fail_soft": true
+      "fail_soft": true,
+      "writes_to": ["reports/"],
+      "reads_from": ["specs/", "findings/", "reports/"]
     }
   },
 
   "review_pipeline": {
     "topology": "sequential_gate",
     "stages": [
-      { "stage": "opus_review",  "on_pass": "proceed_to_codex", "on_redispatch": "mailbox_redispatch", "on_escalate": "alert_user" },
-      { "stage": "codex_review", "on_approve": "mark_final",    "on_needs_attention": "severity_route" }
+      { "stage": "opus_reviewer",  "on_pass": "proceed_to_codex", "on_redispatch": "mailbox_redispatch", "on_escalate": "alert_user" },
+      { "stage": "codex_reviewer", "on_approve": "mark_final",    "on_needs_attention": "severity_route" }
     ],
     "codex_severity_routing": {
       "critical": "escalate",
