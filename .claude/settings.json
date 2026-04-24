@@ -1,6 +1,6 @@
 {
   "env": {
-    "CLAUDE_TEAM_NAME": "audit-drive-team"
+    "CLAUDE_TEAM_NAME": "janus-team"
   },
   "permissions": {
     "allow": [

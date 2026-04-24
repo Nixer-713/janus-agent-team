@@ -1,7 +1,7 @@
 {
-  "team_name": "audit-drive-team",
+  "team_name": "janus-team",
   "version": "2.0.0",
-  "description": "异步审查驱动型 Agent Team v2：Opus Manager 智能拆解 + Sonnet Workers × 2 + Opus/Codex 双审查门串行",
+  "description": "Janus — 异步审查驱动型 Agent Team：Opus Manager 智能拆解 + Sonnet Workers × 2 + Opus/Codex 双审查门串行（命名自罗马双面神：一面主审，一面对抗审）",
 
   "models": {
     "manager": "claude-opus-4-7",

@@ -14,7 +14,7 @@ TEAM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ─── 环境变量 ─────────────────────────────────────────────────────────────────
 # Spec non-goal: CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS not enabled (see docs/superpowers/specs/2026-04-23-agent-team-design.md)
-export CLAUDE_TEAM_NAME="audit-drive-team"
+export CLAUDE_TEAM_NAME="janus-team"
 
 # ─── 颜色输出 ─────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
